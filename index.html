@@ -61,8 +61,20 @@ function update(){
 }
 function setMode(m){mode=m;$('moonTab').classList.toggle('active',m==='moon');$('sunTab').classList.toggle('active',m==='sun');update()}
 $('moonTab').onclick=()=>setMode('moon');$('sunTab').onclick=()=>setMode('sun');
-function locate(){if(!navigator.geolocation){$('notice').textContent='Nettleseren støtter ikke posisjon.';return}
- $('location').textContent='Henter posisjon …';navigator.geolocation.getCurrentPosition(v=>{lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';update()},e=>{$('location').textContent='Standardposisjon';$('notice').textContent='Posisjon ikke tilgjengelig. Viser standardposisjon. Du kan prøve igjen.'},{enableHighAccuracy:true,timeout:12000,maximumAge:300000})}
+function locate(){
+ const btn=$('locBtn');btn.disabled=true;btn.textContent='Henter …';
+ $('location').textContent='Ber om posisjon …';$('notice').textContent='Tillat posisjon i spørsmålet fra nettleseren.';
+ if(!window.isSecureContext){$('location').textContent='Usikker tilkobling';$('notice').textContent='Posisjon krever HTTPS. Åpne Moonphase via https://sivahl01.github.io/Moonphase/';btn.disabled=false;btn.textContent='Prøv igjen';return}
+ if(!navigator.geolocation){$('location').textContent='GPS ikke støttet';$('notice').textContent='Denne nettleseren støtter ikke posisjon. Prøv Safari eller Chrome.';btn.disabled=false;btn.textContent='Prøv igjen';return}
+ navigator.geolocation.getCurrentPosition(v=>{
+  lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';$('notice').textContent='GPS-posisjon oppdatert.';btn.disabled=false;btn.textContent='Oppdater posisjon';update();
+ },e=>{
+  $('location').textContent='Posisjon ikke funnet';
+  const messages={1:'Posisjonstillatelse ble avslått. Tillat posisjon for Safari/nettleseren i innstillingene på telefonen, og prøv igjen.',2:'Telefonen fant ikke posisjonen. Kontroller at stedstjenester/GPS er slått på, og prøv igjen.',3:'Det tok for lang tid å hente posisjonen. Prøv igjen med bedre GPS-dekning.'};
+  $('notice').textContent=messages[e.code]||'Ukjent GPS-feil. Kontroller stedstjenester og nettlesertillatelser.';
+  btn.disabled=false;btn.textContent='Prøv igjen';
+ },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
+}
 $('locBtn').onclick=locate;
 async function calibrate(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw Error('Ikke tillatt')}
  const handle=e=>{if(typeof e.webkitCompassHeading==='number'){heading=e.webkitCompassHeading;hasHeading=true;update();return}if(e.alpha!=null){heading=(360-e.alpha+(screen.orientation&&screen.orientation.angle||0))%360;hasHeading=true;update()}};

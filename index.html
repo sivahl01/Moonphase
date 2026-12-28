@@ -2,7 +2,12 @@
 <html lang="no">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#07111f"><meta name="description" content="Se månens faser, soloppgang, måneoppgang og retningen på himmelen.">
+<meta name="theme-color" content="#07111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Moonphase">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.svg"><meta name="description" content="Se månens faser, soloppgang, måneoppgang og retningen på himmelen.">
 <title>Moonphase — Sol & måne</title>
 <style>
 :root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--panel2:#14253a;--line:#29415b;--text:#f2f6fc;--muted:#9aadc2;--green:#7de0b0;--gold:#ffc96b;--blue:#8bc9ff}
@@ -60,11 +65,12 @@ function locate(){if(!navigator.geolocation){$('notice').textContent='Nettlesere
  $('location').textContent='Henter posisjon …';navigator.geolocation.getCurrentPosition(v=>{lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';update()},e=>{$('location').textContent='Standardposisjon';$('notice').textContent='Posisjon ikke tilgjengelig. Viser standardposisjon. Du kan prøve igjen.'},{enableHighAccuracy:true,timeout:12000,maximumAge:300000})}
 $('locBtn').onclick=locate;
 async function calibrate(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw Error('Ikke tillatt')}
- window.addEventListener('deviceorientationabsolute',e=>{if(e.alpha!=null){heading=360-e.alpha;hasHeading=true;update()}});
- window.addEventListener('deviceorientation',e=>{if(!hasHeading&&e.alpha!=null){heading=360-e.alpha;hasHeading=true;update()}});
- $('compassHint').textContent='Vri telefonen rolig for å kalibrere.'}catch(e){$('compassHint').textContent='Kompass er ikke tilgjengelig eller ble ikke tillatt.'}}
+ const handle=e=>{if(typeof e.webkitCompassHeading==='number'){heading=e.webkitCompassHeading;hasHeading=true;update();return}if(e.alpha!=null){heading=(360-e.alpha+(screen.orientation&&screen.orientation.angle||0))%360;hasHeading=true;update()}};
+ window.addEventListener('deviceorientation',handle,true);window.addEventListener('deviceorientationabsolute',handle,true);
+ $('compassHint').textContent='Kompass aktivert. Hold telefonen flatt og beveg den rolig.'}catch(e){$('compassHint').textContent='Kompass er ikke tilgjengelig eller ble ikke tillatt.'}}
 $('compassBtn').onclick=calibrate;
 function nextPhase(target){const start=new Date();for(let i=1;i<40;i++){const d=new Date(start.getTime()+i*86400000);const p=SunCalc.getMoonIllumination(d).phase;const prev=SunCalc.getMoonIllumination(new Date(d.getTime()-3600000)).phase;if(target==='full'&&prev<.5&&p>=.5)return d;if(target==='new'&&prev>.98&&p<.02)return d}return null}
 function phases(){const f=nextPhase('full'),n=nextPhase('new');$('fullMoon').textContent=f?dateFmt(f):'—';$('newMoon').textContent=n?dateFmt(n):'—'}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 locate();phases();update();setInterval(update,30000);
 </script></body></html>

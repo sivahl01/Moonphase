@@ -20,11 +20,17 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0}.sub{color:var(--
 </style>
 </head>
 <body><main>
-<header class="top"><div class="brand">☾ <span>MOON</span>PHASE</div><div style="display:flex;align-items:center;gap:12px"><a href="./download.html" style="border:1px solid #29415b;background:#102035;color:#f2f6fc;padding:9px 12px;border-radius:11px;text-decoration:none;font-size:13px;font-weight:700;white-space:nowrap">↓ Last ned appen</a><div class="location" id="location">Henter posisjon …</div></div></header>
+<header class="top"><div class="brand">☾ <span>MOON</span>PHASE</div><div class="location" id="location">Henter posisjon …</div></header>
 <h1>Himmelen akkurat nå</h1><p class="sub" id="dateLine">Solens og månens posisjon der du er.</p>
-<div class="tabs"><button id="moonTab" class="active" type="button">☾ Månen</button><button id="sunTab" type="button">☀ Solen</button><button id="tideTab" type="button">≈ Tidevann</button></div>
+<div class="tabs"><button id="moonTab" class="active" type="button">☾ Månen</button><button id="sunTab" type="button">☀ Solen</button><button id="tideTab" type="button">≈ Tidevann</button><button id="downloadTab" type="button">↓ Last ned</button></div>
 <section class="card wide" id="tideCard" hidden><div class="row"><div><div class="eyebrow">TIDEVANN</div><div class="muted" id="tidePlace">Flo og fjære for valgt posisjon</div></div><button class="btn" id="tideRefresh" type="button">Oppdater</button></div><div class="stats"><div class="stat"><span class="eyebrow">Neste flo</span><b id="nextHigh">—</b><span class="muted" id="highLevel">Høyvann</span></div><div class="stat"><span class="eyebrow">Neste fjære</span><b id="nextLow">—</b><span class="muted" id="lowLevel">Lavvann</span></div></div><div class="stat" style="margin-top:10px"><div class="row"><span class="eyebrow">Vannstand neste 24 timer</span><span class="muted" id="tideUnit">Kartverket · cm</span></div><svg id="tideChart" viewBox="0 0 600 150" role="img" aria-label="Graf over beregnet tidevann" style="width:100%;height:auto;margin-top:8px"><text x="300" y="75" fill="#9aadc2" text-anchor="middle">Laster tidevannsdata …</text></svg></div><p class="notice" id="tideNotice">Henter tidevannsdata fra Kartverket …</p><div class="footer">Kilde: Kartverket · Modellert tidevann · Referanse: middelvann</div></section>
-<div id="skyView" class="view"><div class="grid">
+<section class="card wide" id="downloadCard" hidden>
+<div class="eyebrow">INSTALLER MOONPHASE</div><h2 style="margin:6px 0 4px">Last ned appen</h2><p class="muted">Legg Moonphase på startskjermen og åpne den som en egen app.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(230px,1fr));margin-top:16px">
+<div class="stat"><div style="font-size:30px">🤖</div><h3 style="margin:4px 0">Android</h3><p class="muted">Installer direkte fra nettleseren hvis enheten støtter det.</p><button class="btn" id="androidInstall" type="button" style="width:100%;background:#7de0b0;color:#071a16;border-color:#7de0b0">Installer på Android</button><p class="muted" id="androidStatus" aria-live="polite">Åpne i Chrome. Hvis installasjon ikke starter, bruk menyen ⋮ og velg «Installer app» eller «Legg til på startskjermen».</p></div>
+<div class="stat"><div style="font-size:30px"></div><h3 style="margin:4px 0">iPhone / iPad</h3><p class="muted">Installer fra Safari med Del-menyen.</p><button class="btn" id="iosInstall" type="button" style="width:100%">Vis iOS-instruksjoner</button><ol class="muted" id="iosSteps" hidden style="padding-left:20px"><li>Åpne denne nettsiden i Safari.</li><li>Trykk Del-knappen (firkant med pil opp).</li><li>Velg «Legg til på Hjem-skjermen».</li><li>Trykk «Legg til».</li></ol></div>
+</div><p class="notice">Dette er en installérbar nettapp (PWA), ikke en separat APK-fil eller App Store-app. På iPhone brukes Safari-installasjon.</p>
+</section>\n<div id="skyView" class="view"><div class="grid">
 <section class="card"><div class="eyebrow" id="objectLabel">MÅNEFASE NÅ</div><div class="hero"><div class="orb moon" id="orb"></div><div><div class="big" id="phase">Laster …</div><div class="muted" id="illumination">Beregner lysstyrke</div><div class="muted" id="above"> </div></div></div>
 <div id="moonSizeControls" class="row" style="justify-content:flex-start;gap:8px;margin:-4px 0 12px 0"><span class="muted" style="font-size:12px">Månestørrelse</span><button class="btn" id="moonSmaller" type="button" aria-label="Gjør månen mindre">−</button><button class="btn" id="moonBigger" type="button" aria-label="Gjør månen større">+</button><span class="muted" id="moonSizeLabel" style="font-size:12px">100 %</span></div><div class="stats"><div class="stat"><span class="eyebrow">Retning</span><b id="direction">—</b><span class="muted" id="azimuth">—</span></div><div class="stat"><span class="eyebrow">Høyde</span><b id="altitude">—</b><span class="muted">over horisonten</span></div></div></section>
 <section class="card"><div class="row"><div class="eyebrow">KOMPASS</div><button class="btn" id="compassBtn" type="button">Kalibrer kompass</button></div><div class="compass-wrap"><div class="compass" id="compass"><span class="dir n">N</span><span class="dir e">Ø</span><span class="dir s">S</span><span class="dir w">V</span><div class="needle" id="needle"></div><div class="hub"></div></div></div><div class="bearing" id="bearing">—° <small>fra nord</small></div><div class="muted" style="text-align:center" id="compassHint">Retningen vises i forhold til geografisk nord.</div></section>
@@ -61,8 +67,8 @@ function update(){
  $('notice').textContent=(!up?'Objektet er under horisonten akkurat nå. ':'')+(hasHeading?'Kompassretning korrigert med enhetens orientering.':'Kompass viser geografisk retning; hold telefonen flatt for best resultat.');
 }
 function setMode(m){mode=m;$('moonTab').classList.toggle('active',m==='moon');$('sunTab').classList.toggle('active',m==='sun');$('tideTab').classList.remove('active');$('skyView').hidden=false;$('tideCard').hidden=true;update()}
-function setView(view){const tide=view==='tide';$('skyView').hidden=tide;$('tideCard').hidden=!tide;$('moonTab').classList.toggle('active',!tide&&mode==='moon');$('sunTab').classList.toggle('active',!tide&&mode==='sun');$('tideTab').classList.toggle('active',tide);if(tide)loadTides()}
-$('moonTab').onclick=()=>setMode('moon');$('sunTab').onclick=()=>setMode('sun');$('tideTab').onclick=()=>setView('tide');
+function setView(view){const tide=view==='tide',download=view==='download';$('skyView').hidden=tide||download;$('tideCard').hidden=!tide;$('downloadCard').hidden=!download;$('moonTab').classList.toggle('active',!tide&&!download&&mode==='moon');$('sunTab').classList.toggle('active',!tide&&!download&&mode==='sun');$('tideTab').classList.toggle('active',tide);$('downloadTab').classList.toggle('active',download);if(tide)loadTides()}
+$('moonTab').onclick=()=>setMode('moon');$('sunTab').onclick=()=>setMode('sun');$('tideTab').onclick=()=>setView('tide');$('downloadTab').onclick=()=>setView('download');
 function locate(){
  const btn=$('locBtn');btn.disabled=true;btn.textContent='Henter …';
  $('location').textContent='Ber om posisjon …';$('notice').textContent='Tillat posisjon i spørsmålet fra nettleseren.';
@@ -154,6 +160,12 @@ function phases(){
  const f=nextPhase('full'),n=nextPhase('new');
  $('fullMoon').textContent=phaseFmt(f);$('newMoon').textContent=phaseFmt(n);
 }
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+let installPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;$('androidStatus').textContent='Klar til installasjon. Trykk på knappen.';});
+window.addEventListener('appinstalled',()=>{$('androidStatus').textContent='Moonphase er installert.';$('androidInstall').textContent='Installert';$('androidInstall').disabled=true;});
+$('androidInstall').onclick=async()=>{if(installPrompt){installPrompt.prompt();const choice=await installPrompt.userChoice;$('androidStatus').textContent=choice.outcome==='accepted'?'Installasjonen er godkjent.':'Installasjonen ble avbrutt.';installPrompt=null;}else{$('androidStatus').textContent='Ingen installasjonsprompt. I Chrome: trykk ⋮ og velg «Installer app» eller «Legg til på startskjermen».';}};
+$('iosInstall').onclick=()=>{const list=$('iosSteps');list.hidden=!list.hidden;$('iosInstall').textContent=list.hidden?'Vis iOS-instruksjoner':'Skjul iOS-instruksjoner';};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent))$('androidStatus').textContent='Du bruker iPhone/iPad. Følg instruksjonene for iOS.';
+\nif('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 locate();phases();update();loadTides();setInterval(update,30000);
 </script></body></html>

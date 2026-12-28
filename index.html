@@ -28,7 +28,7 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0}.sub{color:var(--
 <div class="stats"><div class="stat"><span class="eyebrow">Retning</span><b id="direction">—</b><span class="muted" id="azimuth">—</span></div><div class="stat"><span class="eyebrow">Høyde</span><b id="altitude">—</b><span class="muted">over horisonten</span></div></div></section>
 <section class="card"><div class="row"><div class="eyebrow">KOMPASS</div><button class="btn" id="compassBtn" type="button">Kalibrer kompass</button></div><div class="compass-wrap"><div class="compass" id="compass"><span class="dir n">N</span><span class="dir e">Ø</span><span class="dir s">S</span><span class="dir w">V</span><div class="needle" id="needle"></div><div class="hub"></div></div></div><div class="bearing" id="bearing">—° <small>fra nord</small></div><div class="muted" style="text-align:center" id="compassHint">Retningen vises i forhold til geografisk nord.</div></section>
 <section class="card wide"><div class="eyebrow">OPP OG NED</div><div class="events"><div class="event"><span id="riseLabel">Måneoppgang</span><strong id="rise">—</strong></div><div class="event"><span id="setLabel">Månenedgang</span><strong id="set">—</strong></div><div class="event"><span>Soloppgang</span><strong id="sunrise">—</strong></div><div class="event"><span>Solnedgang</span><strong id="sunset">—</strong></div></div><p class="notice" id="notice">Tillat posisjon for lokale beregninger.</p></section>
-<section class="card wide"><div class="row"><div><div class="eyebrow">DAGLIG OVERSIKT</div><div class="muted">Lokale tider for valgt posisjon</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="locBtn" type="button">Bruk min posisjon</button><button class="btn" id="trondheimBtn" type="button">Trondheim</button></div></div><div class="stats"><div class="stat"><span class="eyebrow">Neste fullmåne</span><b id="fullMoon">—</b></div><div class="stat"><span class="eyebrow">Neste nymåne</span><b id="newMoon">—</b></div></div></section>
+<section class="card wide" id="tideCard"><div class="row"><div><div class="eyebrow">TIDEVANN</div><div class="muted" id="tidePlace">Flo og fjære for valgt posisjon</div></div><button class="btn" id="tideRefresh" type="button">Oppdater</button></div><div class="stats"><div class="stat"><span class="eyebrow">Neste flo</span><b id="nextHigh">—</b><span class="muted" id="highLevel">Høyvann</span></div><div class="stat"><span class="eyebrow">Neste fjære</span><b id="nextLow">—</b><span class="muted" id="lowLevel">Lavvann</span></div></div><div class="stat" style="margin-top:10px"><div class="row"><span class="eyebrow">Vannstand neste 24 timer</span><span class="muted" id="tideUnit">Kartverket · cm</span></div><svg id="tideChart" viewBox="0 0 600 150" role="img" aria-label="Graf over beregnet tidevann" style="width:100%;height:auto;margin-top:8px"><text x="300" y="75" fill="#9aadc2" text-anchor="middle">Laster tidevannsdata …</text></svg></div><p class="notice" id="tideNotice">Henter tidevannsdata fra Kartverket …</p><div class="footer">Kilde: Kartverket · Modellert tidevann · Referanse: middelvann</div></section><section class="card wide"><div class="row"><div><div class="eyebrow">DAGLIG OVERSIKT</div><div class="muted">Lokale tider for valgt posisjon</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="locBtn" type="button">Bruk min posisjon</button><button class="btn" id="trondheimBtn" type="button">Trondheim</button></div></div><div class="stats"><div class="stat"><span class="eyebrow">Neste fullmåne</span><b id="fullMoon">—</b></div><div class="stat"><span class="eyebrow">Neste nymåne</span><b id="newMoon">—</b></div></div></section>
 </div><div class="footer">Moonphase · Sol- og måneberegninger · Posisjon behandles lokalt i nettleseren</div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
@@ -67,7 +67,7 @@ function locate(){
  if(!window.isSecureContext){$('location').textContent='Usikker tilkobling';$('notice').textContent='Posisjon krever HTTPS. Åpne Moonphase via https://sivahl01.github.io/Moonphase/';btn.disabled=false;btn.textContent='Prøv igjen';return}
  if(!navigator.geolocation){$('location').textContent='GPS ikke støttet';$('notice').textContent='Denne nettleseren støtter ikke posisjon. Prøv Safari eller Chrome.';btn.disabled=false;btn.textContent='Prøv igjen';return}
  navigator.geolocation.getCurrentPosition(v=>{
-  lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';$('notice').textContent='GPS-posisjon oppdatert.';btn.disabled=false;btn.textContent='Oppdater posisjon';update();
+  lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';$('notice').textContent='GPS-posisjon oppdatert.';btn.disabled=false;btn.textContent='Oppdater posisjon';update();loadTides();
  },e=>{
   $('location').textContent='Posisjon ikke funnet';
   const messages={1:'Posisjonstillatelse ble avslått. Tillat posisjon for Safari/nettleseren i innstillingene på telefonen, og prøv igjen.',2:'Telefonen fant ikke posisjonen. Kontroller at stedstjenester/GPS er slått på, og prøv igjen.',3:'Det tok for lang tid å hente posisjonen. Prøv igjen med bedre GPS-dekning.'};
@@ -76,9 +76,38 @@ function locate(){
  },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
 }
 $('locBtn').onclick=locate;
-$('trondheimBtn').onclick=()=>{lat=63.4305;lon=10.3951;$('location').textContent='Trondheim';$('notice').textContent='Viser sol og måne for Trondheim.';update();};
+$('trondheimBtn').onclick=()=>{lat=63.4305;lon=10.3951;$('location').textContent='Trondheim';$('notice').textContent='Viser sol og måne for Trondheim.';update();loadTides();};
 let compassListening=false;\nasync function calibrate(){try{if(typeof DeviceOrientationEvent==='undefined')throw Error('Sensor støttes ikke');if(typeof DeviceOrientationEvent.requestPermission==='function'){const permission=await DeviceOrientationEvent.requestPermission();if(permission!=='granted')throw Error('Tillatelse avslått')}\n if(compassListening)return;compassListening=true;let received=false;const handle=e=>{if(typeof e.webkitCompassHeading==='number'&&Number.isFinite(e.webkitCompassHeading)){heading=(e.webkitCompassHeading+360)%360;received=true}else if(e.absolute===true&&e.alpha!=null&&Number.isFinite(e.alpha)){const angle=screen.orientation?.angle||0;heading=(360-e.alpha+angle+360)%360;received=true}else{return}hasHeading=true;$('compassHint').textContent='Kompass aktivt · hold telefonen flatt og pek den rolig rundt.';update()};\n window.addEventListener('deviceorientation',handle,true);window.addEventListener('deviceorientationabsolute',handle,true);$('compassHint').textContent='Venter på kompassensor …';setTimeout(()=>{if(!received)$('compassHint').textContent='Fant ingen absolutt kompassretning. Sjekk sensortilgang og prøv å bevege telefonen rolig i en åttetallsbevegelse.'},4000)}catch(e){compassListening=false;$('compassHint').textContent='Kompass ikke tilgjengelig. Kontroller nettleserens sensortilgang.'}}
 $('compassBtn').onclick=calibrate;
+async function loadTides(){
+ const notice=$('tideNotice');notice.textContent='Henter tidevannsdata fra Kartverket …';
+ const pad=n=>String(n).padStart(2,'0');
+ const localStamp=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+ const start=new Date();start.setMinutes(0,0,0);const end=new Date(start.getTime()+24*3600000);
+ const params=new URLSearchParams({tide_request:'locationdata',lat:String(lat),lon:String(lon),fromtime:localStamp(start),totime:localStamp(end),datatype:'all',interval:'60',refcode:'msl',lang:'nb',tzone:'1',dst:'1'});
+ try{
+  const response=await fetch('https://vannstand.kartverket.no/tideapi.php?'+params.toString());
+  if(!response.ok)throw new Error('Kartverket svarte '+response.status);
+  const xml=new DOMParser().parseFromString(await response.text(),'application/xml');
+  if(xml.querySelector('parsererror')||xml.querySelector('error'))throw new Error(xml.querySelector('error')?.textContent||'Ugyldig datasvar');
+  const levels=[...xml.querySelectorAll('locationdata data waterlevel')].map(el=>({time:new Date(el.getAttribute('time')),value:Number(el.getAttribute('value')),flag:el.getAttribute('flag')})).filter(x=>Number.isFinite(x.value)&&Number.isFinite(x.time.getTime()));
+  if(!levels.length)throw new Error(xml.querySelector('nodata')?.textContent||'Ingen tidevannsdata for denne posisjonen.');
+  const highs=[],lows=[];
+  for(let i=1;i<levels.length-1;i++){if(levels[i].value>=levels[i-1].value&&levels[i].value>levels[i+1].value)highs.push(levels[i]);if(levels[i].value<=levels[i-1].value&&levels[i].value<levels[i+1].value)lows.push(levels[i])}
+  const fmtT=d=>new Intl.DateTimeFormat('no-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);
+  const now=Date.now(),nextH=highs.find(x=>x.time.getTime()>now),nextL=lows.find(x=>x.time.getTime()>now);
+  $('tidePlace').textContent=xml.querySelector('location')?.getAttribute('name')||('Valgt posisjon · '+lat.toFixed(2)+'°, '+lon.toFixed(2)+'°');
+  $('nextHigh').textContent=nextH?fmtT(nextH.time):'Ikke funnet';$('highLevel').textContent=nextH?nextH.value.toFixed(0)+' cm over middelvann':'Prøv å oppdatere senere';
+  $('nextLow').textContent=nextL?fmtT(nextL.time):'Ikke funnet';$('lowLevel').textContent=nextL?nextL.value.toFixed(0)+' cm over middelvann':'Prøv å oppdatere senere';
+  const svg=$('tideChart'),w=600,h=150,padX=35,padY=15,vals=levels.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(1,max-min),x=i=>padX+i*(w-2*padX)/(levels.length-1),y=v=>h-padY-(v-min)/range*(h-2*padY);
+  const points=levels.map((v,i)=>x(i).toFixed(1)+','+y(v.value).toFixed(1)).join(' ');
+  const ticks=[0,6,12,18,24].map(hr=>{const xx=padX+hr/24*(w-2*padX);return '<line x1="'+xx+'" y1="'+padY+'" x2="'+xx+'" y2="'+(h-padY)+'" stroke="#29415b"/><text x="'+xx+'" y="'+(h-2)+'" text-anchor="middle" fill="#9aadc2" font-size="11">'+(hr===24?'24':hr)+'</text>'}).join('');
+  svg.innerHTML=ticks+'<polyline points="'+points+'" fill="none" stroke="#7de0b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="4" y="16" fill="#9aadc2" font-size="10">'+max.toFixed(0)+'</text><text x="4" y="'+(h-18)+'" fill="#9aadc2" font-size="10">'+min.toFixed(0)+'</text>';
+  notice.textContent='Tidevannet er modellert for posisjonen. Vær og vind kan endre faktisk vannstand.';
+ }catch(e){$('nextHigh').textContent='—';$('nextLow').textContent='—';$('tideChart').innerHTML='<text x="300" y="75" fill="#ffc96b" text-anchor="middle">Tidevannsdata er ikke tilgjengelig</text>';notice.textContent='Kunne ikke hente tidevann: '+e.message+' · Prøv igjen senere.'}
+}
+$('tideRefresh').onclick=loadTides;
+
 function nextPhase(target){
  const start=new Date(),step=30*60*1000,end=start.getTime()+40*86400000;
  let t0=start.getTime(),p0=SunCalc.getMoonIllumination(new Date(t0)).phase;
@@ -104,5 +133,5 @@ function phases(){
  $('fullMoon').textContent=phaseFmt(f);$('newMoon').textContent=phaseFmt(n);
 }
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
-locate();phases();update();setInterval(update,30000);
+locate();phases();update();loadTides();setInterval(update,30000);
 </script></body></html>

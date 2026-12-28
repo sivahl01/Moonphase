@@ -82,8 +82,22 @@ async function calibrate(){try{if(typeof DeviceOrientationEvent!=='undefined'&&t
  window.addEventListener('deviceorientation',handle,true);window.addEventListener('deviceorientationabsolute',handle,true);
  $('compassHint').textContent='Kompass aktivert. Hold telefonen flatt og beveg den rolig.'}catch(e){$('compassHint').textContent='Kompass er ikke tilgjengelig eller ble ikke tillatt.'}}
 $('compassBtn').onclick=calibrate;
-function nextPhase(target){const start=new Date();for(let i=1;i<40;i++){const d=new Date(start.getTime()+i*86400000);const p=SunCalc.getMoonIllumination(d).phase;const prev=SunCalc.getMoonIllumination(new Date(d.getTime()-3600000)).phase;if(target==='full'&&prev<.5&&p>=.5)return d;if(target==='new'&&prev>.98&&p<.02)return d}return null}
-function phases(){const f=nextPhase('full'),n=nextPhase('new');$('fullMoon').textContent=f?dateFmt(f):'—';$('newMoon').textContent=n?dateFmt(n):'—'}
+function nextPhase(target){
+ const start=new Date(),step=3600000;let t0=start.getTime(),p0=SunCalc.getMoonIllumination(new Date(t0)).phase;
+ for(let t1=t0+step;t1<=t0+40*86400000;t1+=step){
+  const p1=SunCalc.getMoonIllumination(new Date(t1)).phase;
+  const crossed=target==='full'?(p0<.5&&p1>=.5):(p0>.5&&p1<=.5);
+  if(crossed){
+   let lo=t0,hi=t1;
+   for(let j=0;j<24;j++){const mid=(lo+hi)/2,pm=SunCalc.getMoonIllumination(new Date(mid)).phase;const beforeTarget=target==='full'?pm<.5:pm>.5;if(beforeTarget)lo=mid;else hi=mid;}
+   return new Date((lo+hi)/2);
+  }
+  t0=t1;p0=p1;
+ }
+ return null;
+}
+function phaseFmt(d){return d?dateFmt(d)+' · '+new Intl.DateTimeFormat('no-NO',{hour:'2-digit',minute:'2-digit'}).format(d):'—'}
+function phases(){const f=nextPhase('full'),n=nextPhase('new');$('fullMoon').textContent=phaseFmt(f);$('newMoon').textContent=phaseFmt(n)}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
 locate();phases();update();setInterval(update,30000);
 </script></body></html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moonphase">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>Last ned Moonphase</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#122238;--line:#29415b;--text:#f2f6fc;--muted:#9aadc2;--green:#7de0b0;--blue:#8bc9ff}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% -15%,#1a3652 0%,var(--bg) 58%);color:var(--text);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(760px,100%);margin:auto;padding:26px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:38px}.brand{font-weight:800;font-size:20px}.brand span{color:var(--green)}a{color:var(--green);text-decoration:none}.back{border:1px solid var(--line);padding:9px 13px;border-radius:11px;color:var(--text);font-size:14px}
+h1{font-size:clamp(30px,7vw,44px);line-height:1.1;margin:0 0 10px}.intro{color:var(--muted);margin:0 0 26px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:linear-gradient(145deg,#14263b,#0e1b2b);border:1px solid var(--line);border-radius:20px;padding:22px;min-width:0}.icon{font-size:34px}.card h2{font-size:21px;margin:8px 0 4px}.muted{color:var(--muted);font-size:14px}.action{display:block;width:100%;border:0;border-radius:12px;background:var(--green);color:#071a16;font-size:15px;font-weight:800;padding:13px 15px;margin-top:18px;cursor:pointer}.action.secondary{background:#1b3550;color:var(--text);border:1px solid #36536e}.steps{margin:15px 0 0;padding-left:20px;color:var(--muted);font-size:14px}.steps li{margin:8px 0}.status{margin-top:14px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px}.note{margin-top:18px;color:var(--muted);font-size:13px}.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:28px}
+@media(max-width:600px){main{padding:20px 14px 40px}.cards{grid-template-columns:1fr}.card{padding:19px}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">☾ <span>MOON</span>PHASE</div><a class="back" href="./">← Tilbake til appen</a></header>
+<h1>Last ned Moonphase</h1>
+<p class="intro">Installer Moonphase på mobilen og åpne den fra startskjermen, som en vanlig app.</p>
+<div class="cards">
+<section class="card">
+<div class="icon">🤖</div><h2>Android</h2><p class="muted">Installer Moonphase på Android-telefon eller nettbrett.</p>
+<button class="action" id="androidInstall" type="button">Installer på Android</button>
+<div class="status" id="androidStatus" aria-live="polite">Åpne denne siden i Chrome for å installere.</div>
+<ol class="steps"><li>Åpne siden i Google Chrome.</li><li>Trykk «Installer på Android» hvis installasjon tilbys.</li><li>Hvis knappen ikke åpner installasjonen: åpne Chrome-menyen ⋮ og velg «Installer app» eller «Legg til på startskjermen».</li></ol>
+</section>
+<section class="card">
+<div class="icon"></div><h2>iPhone / iPad</h2><p class="muted">Legg Moonphase til på Hjem-skjermen fra Safari.</p>
+<button class="action secondary" id="iosSteps" type="button">Vis installasjonssteg</button>
+<div class="status" id="iosStatus" aria-live="polite">Bruk Safari – ikke en nettleser inne i en annen app.</div>
+<ol class="steps" id="iosList" hidden><li>Åpne Moonphase i Safari.</li><li>Trykk på Del-knappen (firkant med pil opp).</li><li>Velg «Legg til på Hjem-skjermen».</li><li>Trykk «Legg til». Moonphase vises nå som et appikon.</li></ol>
+</section>
+</div>
+<p class="note">Moonphase installeres som en nettapp (PWA). Den samme appen brukes på begge plattformer. iPhone-installasjon gjøres via Safari; iOS tillater ikke direkte APK-installasjon.</p>
+<div class="footer">Moonphase · Sol, måne og tidevann</div>
+</main>
+<script>
+let installPrompt=null;
+const androidButton=document.getElementById('androidInstall');
+const androidStatus=document.getElementById('androidStatus');
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();installPrompt=event;androidStatus.textContent='Klar til installasjon. Trykk på knappen over.';androidButton.disabled=false;});
+window.addEventListener('appinstalled',()=>{androidStatus.textContent='Moonphase er installert på enheten.';androidButton.textContent='Installert';androidButton.disabled=true;});
+androidButton.addEventListener('click',async()=>{
+ if(installPrompt){installPrompt.prompt();const result=await installPrompt.userChoice;androidStatus.textContent=result.outcome==='accepted'?'Installasjonen er godkjent.':'Installasjonen ble avbrutt.';installPrompt=null;return;}
+ androidStatus.textContent='Ingen direkte installasjonsprompt i denne nettleseren. I Chrome: trykk ⋮ øverst og velg «Installer app» eller «Legg til på startskjermen».';
+});
+document.getElementById('iosSteps').addEventListener('click',()=>{
+ const list=document.getElementById('iosList');list.hidden=!list.hidden;
+ document.getElementById('iosSteps').textContent=list.hidden?'Vis installasjonssteg':'Skjul installasjonssteg';
+});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){androidStatus.textContent='Du bruker iPhone/iPad. Følg iOS-instruksjonene til høyre.';}
+if(window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){androidStatus.textContent='Moonphase er allerede installert på denne enheten.';}
+</script>
+</body></html>

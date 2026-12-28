@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="no">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f"><meta name="description" content="Se månens faser, soloppgang, måneoppgang og retningen på himmelen.">
+<title>Moonphase — Sol & måne</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e30;--panel2:#14253a;--line:#29415b;--text:#f2f6fc;--muted:#9aadc2;--green:#7de0b0;--gold:#ffc96b;--blue:#8bc9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1a3652 0%,var(--bg) 55%);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+main{max-width:980px;margin:auto;padding:24px 18px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}.brand{font-size:21px;font-weight:750;letter-spacing:.2px}.brand span{color:var(--green)}.location{color:var(--muted);font-size:13px;text-align:right}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0}.sub{color:var(--muted);margin:0 0 22px}.tabs{display:flex;gap:8px;margin:20px 0}.tabs button,.btn{border:1px solid var(--line);background:#102035;color:var(--text);padding:11px 18px;border-radius:12px;font-weight:650;cursor:pointer}.tabs button.active{background:var(--green);color:#071a16;border-color:var(--green)}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:15px}.card{background:linear-gradient(145deg,#14263b,#0e1b2b);border:1px solid var(--line);border-radius:20px;padding:20px;min-width:0}.eyebrow{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1.3px;font-weight:700}.hero{display:flex;align-items:center;gap:22px;min-height:210px}.orb{width:138px;height:138px;border-radius:50%;flex:none;position:relative;box-shadow:0 0 48px #8bc9ff30;background:radial-gradient(circle at 35% 30%,#fff 0%,#d9e5ee 38%,#899aa9 70%,#526171 100%)}.orb.sun{background:radial-gradient(circle at 35% 30%,#fff8ce 0%,#ffd76f 48%,#e68b35 100%);box-shadow:0 0 55px #ffbd5260}.orb.moon:after{content:"";position:absolute;inset:0;border-radius:50%;background:var(--shadow,transparent)}
+.big{font-size:28px;font-weight:750;margin:4px 0}.muted{color:var(--muted)}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px}.stat{background:#0b1726;border:1px solid #20364d;border-radius:13px;padding:13px}.stat b{display:block;font-size:18px;margin-top:3px}.compass-wrap{display:grid;place-items:center;padding:8px 0 2px}.compass{width:min(250px,70vw);aspect-ratio:1;border-radius:50%;border:1px solid #54718c;background:radial-gradient(circle,#14283d 0 58%,#0a1726 59%);position:relative;box-shadow:inset 0 0 30px #0008,0 0 30px #0003}.compass:before,.compass:after{content:"";position:absolute;background:#39536d;left:50%;top:9%;height:82%;width:1px;transform:translateX(-50%)}.compass:after{transform:translateX(-50%) rotate(90deg)}.dir{position:absolute;font-size:13px;font-weight:800;color:#d8e6f4}.n{top:8px;left:50%;transform:translateX(-50%);color:#ff8e8e}.s{bottom:8px;left:50%;transform:translateX(-50%)}.e{right:11px;top:50%;transform:translateY(-50%)}.w{left:11px;top:50%;transform:translateY(-50%)}.needle{position:absolute;inset:0;display:grid;place-items:center;transition:transform .4s}.needle:before{content:"";width:4px;height:76px;background:linear-gradient(to top,#ffcb70 0 50%,#ff7373 50%);border-radius:5px;transform:translateY(-28px);transform-origin:50% 100%;filter:drop-shadow(0 0 5px #fff8)}.hub{position:absolute;width:12px;height:12px;background:#f3f7fc;border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2}.bearing{text-align:center;margin-top:10px;font-size:22px;font-weight:750}.bearing small{font-size:13px;color:var(--muted);font-weight:500}.events{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:15px}.event{padding:13px;border-radius:13px;background:#0b1726;border:1px solid #20364d}.event span{display:block;color:var(--muted);font-size:12px}.event strong{font-size:18px}.wide{grid-column:1/-1}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.btn{padding:9px 13px;font-size:13px}.footer{margin-top:18px;color:var(--muted);font-size:12px;text-align:center}.notice{color:var(--gold);font-size:13px;margin-top:10px}
+@media(max-width:680px){main{padding:18px 13px 35px}.grid{grid-template-columns:1fr}.hero{min-height:175px}.orb{width:112px;height:112px}.wide{grid-column:auto}.top{align-items:flex-start}}
+</style>
+</head>
+<body><main>
+<header class="top"><div class="brand">☾ <span>MOON</span>PHASE</div><div class="location" id="location">Henter posisjon …</div></header>
+<h1>Himmelen akkurat nå</h1><p class="sub" id="dateLine">Solens og månens posisjon der du er.</p>
+<div class="tabs"><button id="moonTab" class="active" type="button">☾ Månen</button><button id="sunTab" type="button">☀ Solen</button></div>
+<div class="grid">
+<section class="card"><div class="eyebrow" id="objectLabel">MÅNEFASE NÅ</div><div class="hero"><div class="orb moon" id="orb"></div><div><div class="big" id="phase">Laster …</div><div class="muted" id="illumination">Beregner lysstyrke</div><div class="muted" id="above"> </div></div></div>
+<div class="stats"><div class="stat"><span class="eyebrow">Retning</span><b id="direction">—</b><span class="muted" id="azimuth">—</span></div><div class="stat"><span class="eyebrow">Høyde</span><b id="altitude">—</b><span class="muted">over horisonten</span></div></div></section>
+<section class="card"><div class="row"><div class="eyebrow">KOMPASS</div><button class="btn" id="compassBtn" type="button">Kalibrer kompass</button></div><div class="compass-wrap"><div class="compass"><span class="dir n">N</span><span class="dir e">Ø</span><span class="dir s">S</span><span class="dir w">V</span><div class="needle" id="needle"></div><div class="hub"></div></div></div><div class="bearing" id="bearing">—° <small>fra nord</small></div><div class="muted" style="text-align:center" id="compassHint">Retningen vises i forhold til geografisk nord.</div></section>
+<section class="card wide"><div class="eyebrow">OPP OG NED</div><div class="events"><div class="event"><span id="riseLabel">Måneoppgang</span><strong id="rise">—</strong></div><div class="event"><span id="setLabel">Månenedgang</span><strong id="set">—</strong></div><div class="event"><span>Soloppgang</span><strong id="sunrise">—</strong></div><div class="event"><span>Solnedgang</span><strong id="sunset">—</strong></div></div><p class="notice" id="notice">Tillat posisjon for lokale beregninger.</p></section>
+<section class="card wide"><div class="row"><div><div class="eyebrow">DAGLIG OVERSIKT</div><div class="muted">Lokale tider for valgt posisjon</div></div><button class="btn" id="locBtn" type="button">Bruk min posisjon</button></div><div class="stats"><div class="stat"><span class="eyebrow">Neste fullmåne</span><b id="fullMoon">—</b></div><div class="stat"><span class="eyebrow">Neste nymåne</span><b id="newMoon">—</b></div></div></section>
+</div><div class="footer">Moonphase · Sol- og måneberegninger · Posisjon behandles lokalt i nettleseren</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);let lat=59.7,lon=10.2,mode='moon',heading=0,hasHeading=false;
+const dirs=['Nord','Nordøst','Øst','Sørøst','Sør','Sørvest','Vest','Nordvest'];
+function direction(deg){return dirs[Math.round(((deg%360)+360)%360/45)%8]}
+function fmt(d){return d&&isFinite(d.getTime())?new Intl.DateTimeFormat('no-NO',{hour:'2-digit',minute:'2-digit'}).format(d):'Ikke i dag'}
+function dateFmt(d){return new Intl.DateTimeFormat('no-NO',{day:'numeric',month:'short'}).format(d)}
+function moonName(p){if(p<.03||p>.97)return'Nymåne';if(p<.22)return'Veksende månesigd';if(p<.28)return'Første kvarter';if(p<.47)return'Veksende måne';if(p<.53)return'Fullmåne';if(p<.72)return'Avtakende måne';if(p<.78)return'Siste kvarter';return'Avtakende månesigd'}
+function update(){
+ const now=new Date(),pos=SunCalc.getPosition(now,lat,lon),mp=SunCalc.getMoonPosition(now,lat,lon),mi=SunCalc.getMoonIllumination(now),times=SunCalc.getTimes(now,lat,lon),mt=SunCalc.getMoonTimes(now,lat,lon);
+ $('dateLine').textContent=new Intl.DateTimeFormat('no-NO',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(now);
+ $('sunrise').textContent=fmt(times.sunrise);$('sunset').textContent=fmt(times.sunset);
+ $('location').textContent=lat.toFixed(2)+'°, '+lon.toFixed(2)+'°';
+ const p=mode==='moon'?mp:pos,az=(p.azimuth*180/Math.PI+180+360)%360,alt=p.altitude*180/Math.PI,up=alt>0;
+ $('objectLabel').textContent=mode==='moon'?'MÅNEFASE NÅ':'SOLEN NÅ';
+ $('phase').textContent=mode==='moon'?moonName(mi.phase):(up?'Over horisonten':'Under horisonten');
+ $('illumination').textContent=mode==='moon'?Math.round(mi.fraction*100)+' % opplyst':'Solens høyde akkurat nå';
+ $('above').textContent=mode==='moon'?'Månealder: '+(mi.phase*29.53059).toFixed(1)+' dager':(up?'Solen er synlig over horisonten':'Solen er under horisonten');
+ $('direction').textContent=direction(az);$('azimuth').textContent=az.toFixed(1)+'° fra nord';
+ $('altitude').textContent=alt.toFixed(1)+'°';$('above').style.color=up?'#7de0b0':'#9aadc2';
+ $('needle').style.transform='rotate('+(az-heading)+'deg)';$('bearing').innerHTML=az.toFixed(1)+'° <small>fra nord</small>';
+ $('riseLabel').textContent=mode==='moon'?'Måneoppgang':'Soloppgang';$('setLabel').textContent=mode==='moon'?'Månenedgang':'Solnedgang';
+ $('rise').textContent=fmt(mode==='moon'?mt.rise:times.sunrise);$('set').textContent=fmt(mode==='moon'?mt.set:times.sunset);
+ $('orb').className='orb '+(mode==='moon'?'moon':'sun');
+ if(mode==='moon'){$('orb').style.setProperty('--shadow','linear-gradient(90deg,transparent 0 50%,#263545 51% 100%)');$('orb').style.clipPath='none';$('orb').style.background='radial-gradient(circle at 35% 30%,#fff 0%,#d9e5ee 40%,#899aa9 75%,#526171 100%)';$('orb').style.opacity=.65+mi.fraction*.35}
+ else{$('orb').style.background='radial-gradient(circle at 35% 30%,#fff8ce 0%,#ffd76f 48%,#e68b35 100%)';$('orb').style.opacity=1}
+ $('notice').textContent=(!up?'Objektet er under horisonten akkurat nå. ':'')+(hasHeading?'Kompassretning korrigert med enhetens orientering.':'Kompass viser geografisk retning; hold telefonen flatt for best resultat.');
+}
+function setMode(m){mode=m;$('moonTab').classList.toggle('active',m==='moon');$('sunTab').classList.toggle('active',m==='sun');update()}
+$('moonTab').onclick=()=>setMode('moon');$('sunTab').onclick=()=>setMode('sun');
+function locate(){if(!navigator.geolocation){$('notice').textContent='Nettleseren støtter ikke posisjon.';return}
+ $('location').textContent='Henter posisjon …';navigator.geolocation.getCurrentPosition(v=>{lat=v.coords.latitude;lon=v.coords.longitude;$('location').textContent='Posisjon funnet';update()},e=>{$('location').textContent='Standardposisjon';$('notice').textContent='Posisjon ikke tilgjengelig. Viser standardposisjon. Du kan prøve igjen.'},{enableHighAccuracy:true,timeout:12000,maximumAge:300000})}
+$('locBtn').onclick=locate;
+async function calibrate(){try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted')throw Error('Ikke tillatt')}
+ window.addEventListener('deviceorientationabsolute',e=>{if(e.alpha!=null){heading=360-e.alpha;hasHeading=true;update()}});
+ window.addEventListener('deviceorientation',e=>{if(!hasHeading&&e.alpha!=null){heading=360-e.alpha;hasHeading=true;update()}});
+ $('compassHint').textContent='Vri telefonen rolig for å kalibrere.'}catch(e){$('compassHint').textContent='Kompass er ikke tilgjengelig eller ble ikke tillatt.'}}
+$('compassBtn').onclick=calibrate;
+function nextPhase(target){const start=new Date();for(let i=1;i<40;i++){const d=new Date(start.getTime()+i*86400000);const p=SunCalc.getMoonIllumination(d).phase;const prev=SunCalc.getMoonIllumination(new Date(d.getTime()-3600000)).phase;if(target==='full'&&prev<.5&&p>=.5)return d;if(target==='new'&&prev>.98&&p<.02)return d}return null}
+function phases(){const f=nextPhase('full'),n=nextPhase('new');$('fullMoon').textContent=f?dateFmt(f):'—';$('newMoon').textContent=n?dateFmt(n):'—'}
+locate();phases();update();setInterval(update,30000);
+</script></body></html>

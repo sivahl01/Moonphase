@@ -1,21 +1,58 @@
-const CACHE='moonphase-v17';
-const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg','./manifest.webmanifest'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
-  if(e.request.method!=='GET')return;
-  const isPage=e.request.mode==='navigate'||new URL(e.request.url).pathname.endsWith('/index.html')||new URL(e.request.url).pathname.endsWith('/');
+const CACHE='moonphase-v18';
+const CORE=['./','./index.html','./manifest.webmanifest','./icon.svg'];
+
+self.addEventListener('install',event=>{
+  event.waitUntil(
+    caches.open(CACHE)
+      .then(cache=>cache.addAll(CORE))
+      .then(()=>self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate',event=>{
+  event.waitUntil(
+    caches.keys()
+      .then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key))))
+      .then(()=>self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET') return;
+
+  const url=new URL(request.url);
+  // Never intercept external services: SunCalc CDN and Kartverket tide API
+  // must receive their real network responses, not an offline HTML fallback.
+  if(url.origin!==self.location.origin) return;
+
+  const isPage=request.mode==='navigate' ||
+    url.pathname.endsWith('/index.html') ||
+    url.pathname.endsWith('/');
+
   if(isPage){
-    e.respondWith(fetch(e.request,{cache:'no-store'}).then(response=>{
-      const copy=response.clone();
-      caches.open(CACHE).then(c=>c.put('./index.html',copy));
-      return response;
-    }).catch(()=>caches.match('./index.html')));
+    event.respondWith(
+      fetch(request,{cache:'no-store'}).then(response=>{
+        if(response.ok){
+          const copy=response.clone();
+          caches.open(CACHE).then(cache=>cache.put('./index.html',copy));
+        }
+        return response;
+      }).catch(()=>caches.match('./index.html'))
+    );
     return;
   }
-  e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(response=>{
-    const copy=response.clone();
-    caches.open(CACHE).then(c=>c.put(e.request,copy));
-    return response;
-  }).catch(()=>caches.match('./index.html'))));
+
+  event.respondWith(
+    caches.match(request).then(cached=>{
+      if(cached) return cached;
+      return fetch(request).then(response=>{
+        if(response.ok){
+          const copy=response.clone();
+          caches.open(CACHE).then(cache=>cache.put(request,copy));
+        }
+        return response;
+      });
+    })
+  );
 });

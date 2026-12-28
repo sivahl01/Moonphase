@@ -26,7 +26,7 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0}.sub{color:var(--
 <section class="card wide" id="tideCard" hidden><div class="row"><div><div class="eyebrow">TIDEVANN</div><div class="muted" id="tidePlace">Flo og fjære for valgt posisjon</div></div><button class="btn" id="tideRefresh" type="button">Oppdater</button></div><div class="stats"><div class="stat"><span class="eyebrow">Neste flo</span><b id="nextHigh">—</b><span class="muted" id="highLevel">Høyvann</span></div><div class="stat"><span class="eyebrow">Neste fjære</span><b id="nextLow">—</b><span class="muted" id="lowLevel">Lavvann</span></div></div><div class="stat" style="margin-top:10px"><div class="row"><span class="eyebrow">Vannstand neste 24 timer</span><span class="muted" id="tideUnit">Kartverket · cm</span></div><svg id="tideChart" viewBox="0 0 600 150" role="img" aria-label="Graf over beregnet tidevann" style="width:100%;height:auto;margin-top:8px"><text x="300" y="75" fill="#9aadc2" text-anchor="middle">Laster tidevannsdata …</text></svg></div><p class="notice" id="tideNotice">Henter tidevannsdata fra Kartverket …</p><div class="footer">Kilde: Kartverket · Modellert tidevann · Referanse: middelvann</div></section>
 <div id="skyView" class="view"><div class="grid">
 <section class="card"><div class="eyebrow" id="objectLabel">MÅNEFASE NÅ</div><div class="hero"><div class="orb moon" id="orb"></div><div><div class="big" id="phase">Laster …</div><div class="muted" id="illumination">Beregner lysstyrke</div><div class="muted" id="above"> </div></div></div>
-<div class="stats"><div class="stat"><span class="eyebrow">Retning</span><b id="direction">—</b><span class="muted" id="azimuth">—</span></div><div class="stat"><span class="eyebrow">Høyde</span><b id="altitude">—</b><span class="muted">over horisonten</span></div></div></section>
+<div id="moonSizeControls" class="row" style="justify-content:flex-start;gap:8px;margin:-4px 0 12px 0"><span class="muted" style="font-size:12px">Månestørrelse</span><button class="btn" id="moonSmaller" type="button" aria-label="Gjør månen mindre">−</button><button class="btn" id="moonBigger" type="button" aria-label="Gjør månen større">+</button><span class="muted" id="moonSizeLabel" style="font-size:12px">100 %</span></div><div class="stats"><div class="stat"><span class="eyebrow">Retning</span><b id="direction">—</b><span class="muted" id="azimuth">—</span></div><div class="stat"><span class="eyebrow">Høyde</span><b id="altitude">—</b><span class="muted">over horisonten</span></div></div></section>
 <section class="card"><div class="row"><div class="eyebrow">KOMPASS</div><button class="btn" id="compassBtn" type="button">Kalibrer kompass</button></div><div class="compass-wrap"><div class="compass" id="compass"><span class="dir n">N</span><span class="dir e">Ø</span><span class="dir s">S</span><span class="dir w">V</span><div class="needle" id="needle"></div><div class="hub"></div></div></div><div class="bearing" id="bearing">—° <small>fra nord</small></div><div class="muted" style="text-align:center" id="compassHint">Retningen vises i forhold til geografisk nord.</div></section>
 <section class="card wide"><div class="eyebrow">OPP OG NED</div><div class="events"><div class="event"><span id="riseLabel">Måneoppgang</span><strong id="rise">—</strong></div><div class="event"><span id="setLabel">Månenedgang</span><strong id="set">—</strong></div><div class="event"><span>Soloppgang</span><strong id="sunrise">—</strong></div><div class="event"><span>Solnedgang</span><strong id="sunset">—</strong></div></div><p class="notice" id="notice">Tillat posisjon for lokale beregninger.</p></section>
 <section class="card wide"><div class="row"><div><div class="eyebrow">DAGLIG OVERSIKT</div><div class="muted">Lokale tider for valgt posisjon</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="locBtn" type="button">Bruk min posisjon</button><button class="btn" id="trondheimBtn" type="button">Trondheim</button></div></div><div class="stats"><div class="stat"><span class="eyebrow">Neste fullmåne</span><b id="fullMoon">—</b></div><div class="stat"><span class="eyebrow">Neste nymåne</span><b id="newMoon">—</b></div></div></section>
@@ -34,7 +34,7 @@ h1{font-size:clamp(28px,5vw,42px);line-height:1.1;margin:8px 0}.sub{color:var(--
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/suncalc/1.9.0/suncalc.min.js"></script>
 <script>
-const $=id=>document.getElementById(id);let lat=59.7,lon=10.2,mode='moon',heading=0,hasHeading=false;
+const $=id=>document.getElementById(id);let lat=59.7,lon=10.2,mode='moon',heading=0,hasHeading=false,moonSize=100,tideChartLevels=[];
 const dirs=['Nord','Nordøst','Øst','Sørøst','Sør','Sørvest','Vest','Nordvest'];
 function direction(deg){return dirs[Math.round(((deg%360)+360)%360/45)%8]}
 function fmt(d){return d&&isFinite(d.getTime())?new Intl.DateTimeFormat('no-NO',{hour:'2-digit',minute:'2-digit'}).format(d):'Ikke i dag'}
@@ -55,7 +55,7 @@ function update(){
  $('compass').style.transform='rotate('+(-heading)+'deg)';$('needle').style.transform='rotate('+az+'deg)';$('bearing').innerHTML=az.toFixed(1)+'° <small>fra nord · '+direction(az-heading)+' fra telefonen</small>';
  $('riseLabel').textContent=mode==='moon'?'Måneoppgang':'Soloppgang';$('setLabel').textContent=mode==='moon'?'Månenedgang':'Solnedgang';
  $('rise').textContent=fmt(mode==='moon'?mt.rise:times.sunrise);$('set').textContent=fmt(mode==='moon'?mt.set:times.sunset);
- $('orb').className='orb '+(mode==='moon'?'moon':'sun');
+ $('orb').className='orb '+(mode==='moon'?'moon':'sun');$('moonSizeControls').hidden=mode!=='moon';$('orb').style.width=mode==='moon'?Math.round(110*moonSize/100)+'px':'';$('orb').style.height=mode==='moon'?Math.round(110*moonSize/100)+'px':'';$('orb').style.flexBasis=mode==='moon'?Math.round(110*moonSize/100)+'px':'';$('moonSizeLabel').textContent=moonSize+' %';
  if(mode==='moon'){const shift=(1-Math.cos(2*Math.PI*mi.phase))*50*(mi.phase<.5?-1:1);$('orb').style.setProperty('--moon-shift',shift.toFixed(1)+'%');$('orb').style.clipPath='none';$('orb').style.background='radial-gradient(circle at 35% 30%,#fff 0%,#d9e5ee 40%,#899aa9 75%,#526171 100%)';$('orb').style.opacity=1}
  else{$('orb').style.background='radial-gradient(circle at 35% 30%,#fff8ce 0%,#ffd76f 48%,#e68b35 100%)';$('orb').style.opacity=1}
  $('notice').textContent=(!up?'Objektet er under horisonten akkurat nå. ':'')+(hasHeading?'Kompassretning korrigert med enhetens orientering.':'Kompass viser geografisk retning; hold telefonen flatt for best resultat.');
@@ -116,7 +116,7 @@ async function loadTides(){
   $('tidePlace').textContent=location?.getAttribute('name')||('Valgt posisjon · '+lat.toFixed(2)+'°, '+lon.toFixed(2)+'°');
   $('nextHigh').textContent=nextH?fmtT(nextH.time):'Ikke funnet';$('highLevel').textContent=nextH?nextH.value.toFixed(0)+' cm over middelvann':'Ikke funnet i perioden';
   $('nextLow').textContent=nextL?fmtT(nextL.time):'Ikke funnet';$('lowLevel').textContent=nextL?nextL.value.toFixed(0)+' cm over middelvann':'Ikke funnet i perioden';
-  const chartLevels=levels.filter(v=>v.time>=start&&v.time<=new Date(start.getTime()+24*3600000));
+  const chartLevels=levels.filter(v=>v.time>=start&&v.time<=new Date(start.getTime()+24*3600000));tideChartLevels=chartLevels;
   const svg=$('tideChart'),w=600,h=150,padX=35,padY=15,vals=chartLevels.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(1,max-min),x=i=>padX+i*(w-2*padX)/Math.max(1,chartLevels.length-1),y=v=>h-padY-(v-min)/range*(h-2*padY);
   const points=chartLevels.map((v,i)=>x(i).toFixed(1)+','+y(v.value).toFixed(1)).join(' ');
   const ticks=[0,6,12,18,24].map(hr=>{const xx=padX+hr/24*(w-2*padX);return '<line x1="'+xx+'" y1="'+padY+'" x2="'+xx+'" y2="'+(h-padY)+'" stroke="#29415b"/><text x="'+xx+'" y="'+(h-2)+'" text-anchor="middle" fill="#9aadc2" font-size="11">'+hr+'</text>'}).join('');
@@ -125,6 +125,10 @@ async function loadTides(){
  }catch(e){$('nextHigh').textContent='—';$('nextLow').textContent='—';$('tideChart').innerHTML='<text x="300" y="75" fill="#ffc96b" text-anchor="middle">Tidevannsdata er ikke tilgjengelig</text>';notice.textContent='Kunne ikke hente tidevann: '+e.message+' · Sjekk internett og prøv igjen.'}
 }
 $('tideRefresh').onclick=loadTides;
+function changeMoonSize(delta){moonSize=Math.max(65,Math.min(160,moonSize+delta));update()}
+$('moonSmaller').onclick=()=>changeMoonSize(-10);$('moonBigger').onclick=()=>changeMoonSize(10);
+$('tideChart').style.cursor='crosshair';$('tideChart').setAttribute('tabindex','0');$('tideChart').setAttribute('aria-label','Trykk på grafen for å se vannstanden på tidspunktet');
+$('tideChart').addEventListener('click',e=>{if(!tideChartLevels.length)return;const rect=e.currentTarget.getBoundingClientRect(),x=(e.clientX-rect.left)/rect.width*600,padX=35,w=600;const idx=Math.max(0,Math.min(tideChartLevels.length-1,Math.round((x-padX)/(w-2*padX)*(tideChartLevels.length-1))));const point=tideChartLevels[idx];$('tideNotice').textContent=new Intl.DateTimeFormat('no-NO',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}).format(point.time)+' · Beregnet vannstand: '+point.value.toFixed(0)+' cm over middelvann.'});
 
 function nextPhase(target){
  const start=new Date(),step=30*60*1000,end=start.getTime()+40*86400000;

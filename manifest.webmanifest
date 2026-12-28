@@ -1,0 +1,19 @@
+{
+  "name": "Moonphase — Sol & måne",
+  "short_name": "Moonphase",
+  "description": "Se månens faser og solens og månens posisjon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

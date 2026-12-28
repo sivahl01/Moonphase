@@ -82,29 +82,42 @@ $('compassBtn').onclick=calibrate;
 async function loadTides(){
  const notice=$('tideNotice');notice.textContent='Henter tidevannsdata fra Kartverket …';
  const pad=n=>String(n).padStart(2,'0');
- const localStamp=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
- const start=new Date();start.setMinutes(0,0,0);const end=new Date(start.getTime()+24*3600000);
- const params=new URLSearchParams({tide_request:'locationdata',lat:String(lat),lon:String(lon),fromtime:localStamp(start),totime:localStamp(end),datatype:'all',interval:'60',refcode:'msl',lang:'nb',tzone:'1',dst:'1'});
+ // Kartverket returns Norwegian standard time (UTC+1). Convert browser-local
+ // timestamps to standard time before requesting; returned ISO times are parsed back to local time.
+ const standardStamp=d=>{const q=new Date(d.getTime());if(q.getTimezoneOffset()===-120)q.setHours(q.getHours()-1);return q.getFullYear()+'-'+pad(q.getMonth()+1)+'-'+pad(q.getDate())+'T'+pad(q.getHours())+':'+pad(q.getMinutes())};
+ const start=new Date();start.setMinutes(0,0,0);const end=new Date(start.getTime()+48*3600000);
+ const params=new URLSearchParams({tide_request:'locationdata',lat:String(lat),lon:String(lon),fromtime:standardStamp(start),totime:standardStamp(end),datatype:'pre',interval:'10',refcode:'msl',lang:'nb',tzone:'1',dst:'0',file:'xml'});
  try{
-  const response=await fetch('https://vannstand.kartverket.no/tideapi.php?'+params.toString());
-  if(!response.ok)throw new Error('Kartverket svarte '+response.status);
-  const xml=new DOMParser().parseFromString(await response.text(),'application/xml');
-  if(xml.querySelector('parsererror')||xml.querySelector('error'))throw new Error(xml.querySelector('error')?.textContent||'Ugyldig datasvar');
-  const levels=[...xml.querySelectorAll('locationdata data waterlevel')].map(el=>({time:new Date(el.getAttribute('time')),value:Number(el.getAttribute('value')),flag:el.getAttribute('flag')})).filter(x=>Number.isFinite(x.value)&&Number.isFinite(x.time.getTime()));
-  if(!levels.length)throw new Error(xml.querySelector('nodata')?.textContent||'Ingen tidevannsdata for denne posisjonen.');
+  const response=await fetch('https://vannstand.kartverket.no/tideapi.php?'+params.toString(),{method:'GET',mode:'cors',cache:'no-store'});
+  if(!response.ok)throw new Error('Kartverket svarte HTTP '+response.status);
+  const raw=await response.text();
+  const xml=new DOMParser().parseFromString(raw,'application/xml');
+  if(xml.getElementsByTagName('parsererror').length)throw new Error('Kartverket returnerte ugyldig XML.');
+  const apiError=xml.getElementsByTagName('error')[0];
+  if(apiError)throw new Error(apiError.textContent||'Ugyldig forespørsel');
+  const location=xml.getElementsByTagName('location')[0];
+  const dataNodes=[...xml.getElementsByTagName('data')];
+  const preferred=dataNodes.filter(el=>(el.getAttribute('type')||'').toLowerCase().includes('prediction'));
+  const source=preferred.length?preferred:dataNodes;
+  let levels=source.flatMap(group=>[...group.getElementsByTagName('waterlevel')].map(el=>({time:new Date(el.getAttribute('time')),value:Number(el.getAttribute('value'))}))).filter(x=>Number.isFinite(x.value)&&Number.isFinite(x.time.getTime()));
+  levels.sort((a,b)=>a.time-b.time);
+  // Remove duplicate timestamps, which can occur when the API returns multiple data series.
+  levels=levels.filter((v,i)=>i===0||v.time.getTime()!==levels[i-1].time.getTime());
+  if(!levels.length){const noData=xml.getElementsByTagName('nodata')[0];throw new Error(noData?.getAttribute('info')||'Ingen tidevannsprognose for denne posisjonen.')}
   const highs=[],lows=[];
   for(let i=1;i<levels.length-1;i++){if(levels[i].value>=levels[i-1].value&&levels[i].value>levels[i+1].value)highs.push(levels[i]);if(levels[i].value<=levels[i-1].value&&levels[i].value<levels[i+1].value)lows.push(levels[i])}
   const fmtT=d=>new Intl.DateTimeFormat('no-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(d);
   const now=Date.now(),nextH=highs.find(x=>x.time.getTime()>now),nextL=lows.find(x=>x.time.getTime()>now);
-  $('tidePlace').textContent=xml.querySelector('location')?.getAttribute('name')||('Valgt posisjon · '+lat.toFixed(2)+'°, '+lon.toFixed(2)+'°');
-  $('nextHigh').textContent=nextH?fmtT(nextH.time):'Ikke funnet';$('highLevel').textContent=nextH?nextH.value.toFixed(0)+' cm over middelvann':'Prøv å oppdatere senere';
-  $('nextLow').textContent=nextL?fmtT(nextL.time):'Ikke funnet';$('lowLevel').textContent=nextL?nextL.value.toFixed(0)+' cm over middelvann':'Prøv å oppdatere senere';
-  const svg=$('tideChart'),w=600,h=150,padX=35,padY=15,vals=levels.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(1,max-min),x=i=>padX+i*(w-2*padX)/(levels.length-1),y=v=>h-padY-(v-min)/range*(h-2*padY);
-  const points=levels.map((v,i)=>x(i).toFixed(1)+','+y(v.value).toFixed(1)).join(' ');
-  const ticks=[0,6,12,18,24].map(hr=>{const xx=padX+hr/24*(w-2*padX);return '<line x1="'+xx+'" y1="'+padY+'" x2="'+xx+'" y2="'+(h-padY)+'" stroke="#29415b"/><text x="'+xx+'" y="'+(h-2)+'" text-anchor="middle" fill="#9aadc2" font-size="11">'+(hr===24?'24':hr)+'</text>'}).join('');
+  $('tidePlace').textContent=location?.getAttribute('name')||('Valgt posisjon · '+lat.toFixed(2)+'°, '+lon.toFixed(2)+'°');
+  $('nextHigh').textContent=nextH?fmtT(nextH.time):'Ikke funnet';$('highLevel').textContent=nextH?nextH.value.toFixed(0)+' cm over middelvann':'Ikke funnet i perioden';
+  $('nextLow').textContent=nextL?fmtT(nextL.time):'Ikke funnet';$('lowLevel').textContent=nextL?nextL.value.toFixed(0)+' cm over middelvann':'Ikke funnet i perioden';
+  const chartLevels=levels.filter(v=>v.time>=start&&v.time<=new Date(start.getTime()+24*3600000));
+  const svg=$('tideChart'),w=600,h=150,padX=35,padY=15,vals=chartLevels.map(x=>x.value),min=Math.min(...vals),max=Math.max(...vals),range=Math.max(1,max-min),x=i=>padX+i*(w-2*padX)/Math.max(1,chartLevels.length-1),y=v=>h-padY-(v-min)/range*(h-2*padY);
+  const points=chartLevels.map((v,i)=>x(i).toFixed(1)+','+y(v.value).toFixed(1)).join(' ');
+  const ticks=[0,6,12,18,24].map(hr=>{const xx=padX+hr/24*(w-2*padX);return '<line x1="'+xx+'" y1="'+padY+'" x2="'+xx+'" y2="'+(h-padY)+'" stroke="#29415b"/><text x="'+xx+'" y="'+(h-2)+'" text-anchor="middle" fill="#9aadc2" font-size="11">'+hr+'</text>'}).join('');
   svg.innerHTML=ticks+'<polyline points="'+points+'" fill="none" stroke="#7de0b0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="4" y="16" fill="#9aadc2" font-size="10">'+max.toFixed(0)+'</text><text x="4" y="'+(h-18)+'" fill="#9aadc2" font-size="10">'+min.toFixed(0)+'</text>';
-  notice.textContent='Tidevannet er modellert for posisjonen. Vær og vind kan endre faktisk vannstand.';
- }catch(e){$('nextHigh').textContent='—';$('nextLow').textContent='—';$('tideChart').innerHTML='<text x="300" y="75" fill="#ffc96b" text-anchor="middle">Tidevannsdata er ikke tilgjengelig</text>';notice.textContent='Kunne ikke hente tidevann: '+e.message+' · Prøv igjen senere.'}
+  notice.textContent='Astronomisk tidevannsprognose fra Kartverket. Vær og vind kan endre faktisk vannstand.';
+ }catch(e){$('nextHigh').textContent='—';$('nextLow').textContent='—';$('tideChart').innerHTML='<text x="300" y="75" fill="#ffc96b" text-anchor="middle">Tidevannsdata er ikke tilgjengelig</text>';notice.textContent='Kunne ikke hente tidevann: '+e.message+' · Sjekk internett og prøv igjen.'}
 }
 $('tideRefresh').onclick=loadTides;
 
